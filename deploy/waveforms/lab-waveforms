@@ -4,11 +4,8 @@
 set -u
 cd "$HOME"
 
-# First run: start from the lab's settings (scope by network, reconnect, and
-# instruments stopped on exit).
-if [ ! -e .config ]; then
-  mkdir -p .config && cp -r /usr/local/share/lab-waveforms/config/. .config/
-fi
+# First run: start from the lab's settings (the scope's address and the window).
+[ -e .config ] || cp -r /usr/local/share/lab-waveforms/home/. .
 
 rm -f "$RUNTIME_DIRECTORY"/*.sock
 Xvnc "$DISPLAY" -geometry 1440x810 -depth 24 -rfbport -1 -rfbunixpath "$RUNTIME_DIRECTORY/vnc.sock" \

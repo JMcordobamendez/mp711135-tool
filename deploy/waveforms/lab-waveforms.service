@@ -37,9 +37,19 @@ LimitCORE=0
 OOMScoreAdjust=900
 
 # WaveForms can open files and run programs from its Script tool, and whoever
-# is on the LAN can use it, so it only sees itself and the oscilloscope.
-IPAddressDeny=any
+# is on the LAN can use it, so it only sees itself and the oscilloscope: not
+# this Pi's own services, nor the rest of the house.
+IPAddressDeny=localhost link-local multicast 255.255.255.255 ::/0
+IPAddressDeny=10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.168.0.0/16
 IPAddressAllow=192.168.1.35
+# Looking for devices, it sends a packet to the broadcast address of every
+# interface (also Docker's) and finds nothing if one is refused. It also needs
+# D-Bus, to ask Avahi. The rest of the internet is left open because a bug
+# makes it send to 2.0.0.0, 4.0.0.0... too, one per interface.
+IPAddressAllow=192.168.1.255
+IPAddressAllow=172.17.255.255 172.18.255.255 172.19.255.255 172.20.255.255 172.21.255.255
+IPAddressAllow=172.22.255.255 172.23.255.255 172.24.255.255 172.25.255.255 172.26.255.255
+IPAddressAllow=172.27.255.255 172.28.255.255 172.29.255.255 172.30.255.255 172.31.255.255
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 NoNewPrivileges=yes
 CapabilityBoundingSet=
@@ -62,4 +72,4 @@ LockPersonality=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 UMask=0077
-InaccessiblePaths=-/opt -/srv -/mnt -/media -/boot -/var/log -/var/www -/run/dbus -/run/docker.sock -/run/containerd -/etc/caddy
+InaccessiblePaths=-/opt -/srv -/mnt -/media -/boot -/var/log -/var/www -/run/docker.sock -/run/containerd -/etc/caddy

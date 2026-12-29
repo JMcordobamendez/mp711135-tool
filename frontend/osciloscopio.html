@@ -9,6 +9,7 @@
 <style>
   .page { max-width: none; height: 100dvh; padding: 12px; gap: 12px; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
   .notice, .screen { grid-column: 1 / -1; }
+  .screen { grid-row: 3; }   /* also while the notice above is hidden */
   header { padding: 10px 10px 10px 18px; gap: 22px; }
   .back { color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
   .back:hover { color: var(--strong); }
@@ -21,7 +22,7 @@
   @media (max-width: 640px) {
     .page { height: auto; min-height: 100dvh; padding: 10px 10px 104px; gap: 10px; grid-template: auto / minmax(0, 1fr); align-content: start; }
     header { flex-wrap: wrap; gap: 8px 16px; }
-    .screen { aspect-ratio: 16 / 9; }
+    .screen { grid-row: auto; aspect-ratio: 16 / 9; }
     .thumb { height: auto; }
   }
 </style>
