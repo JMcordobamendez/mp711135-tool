@@ -189,6 +189,7 @@ React, Babel and the IBM Plex fonts are vendored in `frontend/vendor/`, so the i
 | GET | `/measurements` | Voltage, current, power, faults, mode |
 | PUT | `/output` `/voltage` `/current` `/voltage-limit` `/current-limit` | Set a value (`{"on": true}` / `{"value": 12.5}`) |
 | POST | `/faults/reset` | Clear a latched OVP/OCP (turns the output off) |
+| POST | `/stop` | Stop button: cancel any sequence, turn the output off and confirm it by reading it back |
 | GET / POST / DELETE | `/sequence` | Status / start (`{"steps": [...], "repeat": 1}`) / stop a sequence |
 | WS | `/ws/measurements` | Measurements at `MP711135_POLL_HZ`, plus setpoints about once a second and sequence status |
 

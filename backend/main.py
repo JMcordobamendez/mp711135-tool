@@ -40,7 +40,15 @@ SETPOINT_SYNC_S = 1.0
 
 async def call(app: FastAPI, fn, *args, **kwargs):
     async with app.state.device_lock:
-        return await asyncio.to_thread(fn, *args, **kwargs)
+        task = asyncio.ensure_future(asyncio.to_thread(fn, *args, **kwargs))
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            # Cancelling doesn't stop the thread. Keep the lock until it ends,
+            # or its command could reach the supply after a later one (e.g. a
+            # cancelled sequence's OUTPut ON landing after /stop's OFF).
+            await asyncio.wait({task})
+            raise
 
 
 def _measurement_response(m: Measurement) -> MeasurementResponse:
@@ -248,6 +256,16 @@ async def reset_faults():
     await call(app, app.state.device.set_output, False)
     m = await call(app, app.state.device.measure_all_info)
     return _measurement_response(m)
+
+
+@app.post("/stop", response_model=OutputResponse)
+async def stop_everything():
+    """Stop button: cancel any running sequence (it could switch the output
+    back on), turn the output off and confirm it by reading it back."""
+    await app.state.sequence.stop()
+    await call(app, app.state.device.set_output, False)
+    value = await call(app, app.state.device.get_output)
+    return OutputResponse(output=value)
 
 
 @app.websocket("/ws/measurements")

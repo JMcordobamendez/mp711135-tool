@@ -1,4 +1,6 @@
+import asyncio
 import time
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -168,3 +170,40 @@ def test_ramp_duration_is_wall_clock(client, fake):
     client.post("/sequence", json={"steps": [{"voltage": 10, "ramp_s": 2.0}]})
     assert wait_until(lambda: client.get("/sequence").json()["running"] is False)
     assert time.monotonic() - t0 < 2.4
+
+
+def test_stop_cancels_sequence_and_turns_output_off(client, fake):
+    steps = [{"voltage": 5, "output": True, "hold_s": 0.05}, {"voltage": 3, "output": True}]
+    client.post("/sequence", json={"steps": steps, "repeat": 1000})
+    assert wait_until(lambda: fake.output)
+    assert client.post("/stop").json() == {"output": False}
+    assert client.get("/sequence").json()["running"] is False
+    time.sleep(0.4)  # nothing left behind may switch it back on
+    assert fake.output is False
+    assert [c for c in fake.commands if c.startswith("OUTPut O")][-1] == "OUTPut OFF"
+
+
+def test_stop_reports_failure_without_device(port):
+    with TestClient(main.app) as client:
+        assert client.post("/stop").status_code == 503
+
+
+def test_cancelled_call_keeps_the_lock_until_its_command_is_sent():
+    sent = []
+
+    def slow_on():
+        time.sleep(0.2)
+        sent.append("ON")
+
+    async def scenario():
+        app = SimpleNamespace(state=SimpleNamespace(device_lock=asyncio.Lock()))
+        on = asyncio.create_task(main.call(app, slow_on))
+        await asyncio.sleep(0.05)
+        on.cancel()
+        await main.call(app, sent.append, "OFF")
+        with pytest.raises(asyncio.CancelledError):
+            await on
+        await asyncio.sleep(0.3)
+
+    asyncio.run(scenario())
+    assert sent == ["ON", "OFF"]
