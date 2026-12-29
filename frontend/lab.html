@@ -5,85 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laboratorio</title>
 <link rel="stylesheet" href="./vendor/fonts.css">
-<style>
-  :root {
-    --bg: #070a0f; --panel: #0c1118; --well: #080c12; --line: #1b2430; --line-2: #24303c;
-    --text: #cbd3dd; --strong: #e6ebf2; --muted: #8a95a4;
-    --volt: #2ee6a6; --amp: #ffb020; --stop: #ff4d5e; --stop-text: #ffd0d5; --stop-bg: #25090d;
-    --sans: 'IBM Plex Sans', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace;
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
-  h1, h2, p, dl, dd { margin: 0; }
-  a { color: var(--volt); }
-  :focus-visible { outline: 2px solid var(--strong); outline-offset: 3px; }
-
-  .page { max-width: 1360px; margin: 0 auto; padding: 22px; display: grid; gap: 16px; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
-
-  header { display: flex; align-items: center; gap: 24px; padding: 14px 14px 14px 20px; }
-  h1 { font: 600 20px/1.2 var(--sans); color: var(--strong); }
-  .link { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 14px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
-  .link[data-ok="true"] .dot { background: var(--volt); }
-  .link[data-ok="false"] .dot { background: var(--stop); }
-
-  .stop { margin-left: auto; display: flex; align-items: center; gap: 14px; padding: 12px 22px; border: 0; border-radius: 10px;
-          background: #d92638; color: #fff; font: 700 18px/1.1 var(--sans); text-align: left; cursor: pointer; }
-  .stop:hover { background: #ec3447; }
-  .stop:active { background: #b91c2d; }
-  .stop .square { width: 16px; height: 16px; border-radius: 3px; background: #fff; flex: none; }
-  .stop small { display: block; font: 500 13px/1.3 var(--sans); margin-top: 3px; }
-
-  .notice { padding: 14px 20px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); color: var(--strong); }
-  .notice[data-kind="ok"] { border-color: var(--volt); }
-  .notice[data-kind="bad"] { border-color: var(--stop); background: var(--stop-bg); color: var(--stop-text); font-weight: 600; }
-
-  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
-  .side { display: grid; gap: 16px; }
-
-  .camera { overflow: hidden; }
-  .view { position: relative; aspect-ratio: 16 / 9; background: var(--well); }
-  .view lab-camera { position: absolute; inset: 0; display: block; }
-  .view video { width: 100%; height: 100%; object-fit: contain; }
-  .cover { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center;
-           background: rgb(7 10 15 / .86); color: var(--strong); }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; }
-
-  h2 { font: 600 16px/1.3 var(--sans); color: var(--strong); }
-  .card { padding: 18px 20px 20px; display: grid; gap: 16px; }
-  .card .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .pill { padding: 4px 10px; border-radius: 7px; border: 1px solid var(--line-2); color: var(--muted); font: 600 13px/1.3 var(--sans); white-space: nowrap; }
-  .pill[data-kind="on"] { background: var(--volt); border-color: var(--volt); color: #05221a; }
-  .pill[data-kind="bad"] { background: var(--stop-bg); border-color: var(--stop); color: var(--stop-text); }
-
-  .reads { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .reads dt, .set dt { color: var(--muted); font-size: 13px; }
-  .reads dd { font: 600 36px/1.15 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .reads dd span { font-size: 18px; margin-left: 5px; }
-  .volt { color: var(--volt); } .amp { color: var(--amp); }
-  .set { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .set dd { font: 500 15px/1.5 var(--mono); color: var(--strong); }
-  .stale dd { color: var(--muted); }
-  .warn { color: var(--amp); font-size: 14px; }
-  .soft { color: var(--muted); font-size: 14px; }
-  .go { display: block; padding: 11px 16px; border: 1px solid var(--line-2); border-radius: 10px; color: var(--strong);
-        font-weight: 600; text-align: center; text-decoration: none; }
-  .go:hover { border-color: var(--volt); }
-
-  @media (max-width: 960px) { main { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 640px) {
-    .page { padding: 10px 10px 104px; gap: 10px; }
-    main, .side { gap: 10px; }
-    header { padding: 12px 16px; justify-content: space-between; }
-    /* Always within thumb's reach, wherever the page is scrolled. */
-    .stop { position: fixed; z-index: 1; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); justify-content: center;
-            padding: 16px; box-shadow: 0 0 0 10px var(--bg); }
-    /* Next to the button, so the answer is seen without scrolling up. */
-    .notice { position: fixed; z-index: 1; left: 10px; right: 10px; bottom: calc(98px + env(safe-area-inset-bottom)); }
-  }
-</style>
+<link rel="stylesheet" href="./lab.css">
 </head>
 <body>
 <div class="page">
@@ -121,66 +43,25 @@
       </section>
 
       <section class="panel card" aria-labelledby="osc-title">
-        <div class="top"><h2 id="osc-title">Osciloscopio ADP3450</h2><span class="pill">Pendiente</span></div>
-        <p class="soft">WaveForms se abrirá desde aquí cuando tenga su servicio en la Raspberry Pi 5.</p>
+        <h2 id="osc-title">Osciloscopio ADP3450</h2>
+        <p class="soft">WaveForms, funcionando en la Raspberry Pi 5. Se cierra solo 30 minutos después de que salga la última persona.</p>
+        <a class="go" href="./osciloscopio.html">Abrir WaveForms</a>
       </section>
     </div>
   </main>
 </div>
 
 <script type="module">
-// Everything is served from this same origin: /api is the supply's backend and
-// /camara is go2rtc (see "Lab page" in the README).
-const $ = id => document.getElementById(id);
-const wsUrl = path => location.origin.replace(/^http/, 'ws') + path;
+import { $, startCamera, watchSupply } from './lab.js';
 
-const STALE_MS = 3000;       // the backend sends 5 messages per second
-const STOP_TIMEOUT_MS = 6000;
-const OK_NOTICE_MS = 10000;  // failures stay until the next attempt
 const SCOPE_MAX_V = 25;      // ADP3450 analog inputs: ±25 V
 
-// ---- supply ----
-let last = null, lastAt = 0, setpoints = null;
-let offSeen = false;         // output reported off since the last confirmed stop
-
-function connect() {
-  const ws = new WebSocket(wsUrl('/api/ws/measurements'));
-  ws.onmessage = e => {
-    last = JSON.parse(e.data);
-    lastAt = performance.now();
-    if (!last.device_connected) setpoints = null;
-    else if (last.setpoints) setpoints = last.setpoints;
-    render();
-  };
-  ws.onclose = () => setTimeout(connect, 2000);
-}
-
-function render() {
-  const online = last !== null && performance.now() - lastAt < STALE_MS;
-  const ready = online && last.device_connected;
-  // Old readings are never left on screen as if they were current.
-  if (!online) setpoints = null;
-
-  $('link').dataset.ok = ready;
-  $('link-text').textContent = ready ? 'Fuente conectada'
-    : online ? 'La fuente no responde: apagada o sin USB' : 'Sin conexión con el laboratorio';
-
+watchSupply(({ ready, last, setpoints }) => {
   $('supply').classList.toggle('stale', !ready);
   $('v').textContent = ready ? last.voltage.toFixed(2) : '—';
   $('i').textContent = ready ? last.current.toFixed(3) : '—';
   $('vset').textContent = setpoints ? setpoints.voltage_setpoint.toFixed(2) + ' V' : '—';
   $('iset').textContent = setpoints ? setpoints.current_setpoint.toFixed(3) + ' A' : '—';
-
-  const fault = ready && (last.ovp_fault ? 'sobretensión' : last.ocp_fault ? 'sobrecorriente' : last.otp_fault ? 'temperatura' : '');
-  const [kind, text] = !ready || !setpoints ? ['', 'Sin datos']
-    : fault ? ['bad', 'Protección: ' + fault]
-    : setpoints.output ? ['on', 'Salida encendida'] : ['', 'Salida apagada'];
-  $('out').dataset.kind = kind;
-  $('out').textContent = text;
-
-  // Drop the "output is off" notice once someone turns it back on.
-  if (setpoints && !setpoints.output) offSeen = true;
-  else if (setpoints && offSeen && $('notice').dataset.kind === 'ok') $('notice').hidden = true;
 
   const over = setpoints !== null && setpoints.voltage_setpoint > SCOPE_MAX_V;
   $('over').hidden = !over;
@@ -189,68 +70,7 @@ function render() {
   const seq = ready && last.sequence.running ? last.sequence : null;
   $('seq').hidden = !seq;
   if (seq) $('seq').textContent = `Secuencia en marcha: paso ${seq.step + 1} de ${seq.total_steps}`;
-}
-
-connect();
-setInterval(render, 1000);
-
-// ---- stop button ----
-// Always enabled, even with no connection: it must never look unavailable, and
-// it only reports success when the supply itself answers that it is off.
-let attempt = 0;
-$('stop').onclick = async () => {
-  const mine = ++attempt;
-  $('stop-text').textContent = 'Parando…';
-  let off = false;
-  try {
-    const r = await fetch('/api/stop', { method: 'POST', signal: AbortSignal.timeout(STOP_TIMEOUT_MS) });
-    off = r.ok && (await r.json()).output === false;
-  } catch { /* reported below as not confirmed */ }
-  if (mine !== attempt) return;
-  $('stop-text').textContent = 'Parar';
-  offSeen = false;
-  $('notice').hidden = false;
-  $('notice').dataset.kind = off ? 'ok' : 'bad';
-  $('notice').textContent = off
-    ? `Salida apagada a las ${new Date().toLocaleTimeString('es-ES')}, confirmado por la fuente.`
-    : 'No se ha podido confirmar la parada. Apaga la fuente con su propio botón.';
-  if (off) setTimeout(() => { if (mine === attempt) $('notice').hidden = true; }, OK_NOTICE_MS);
-};
-
-// ---- camera ----
-let camera = null, camTime = 0, camMovedAt = 0;
-const startedAt = performance.now();
-
-async function startCamera(n = 0) {
-  try {
-    const { VideoRTC } = await import(`/camara/video-rtc.js?n=${n}`);
-    customElements.define('lab-camera', class extends VideoRTC {
-      oninit() {
-        super.oninit();
-        this.video.controls = false;
-        this.video.muted = true;
-      }
-    });
-    camera = document.createElement('lab-camera');
-    camera.mode = 'mse';
-    camera.media = 'video';
-    camera.src = wsUrl('/camara/api/ws?src=tapo_c210');
-    $('view').prepend(camera);
-  } catch {
-    setTimeout(startCamera, 10000, n + 1);
-  }
-}
-
-// A frozen picture is covered: on a remote bench it must not pass for live.
-setInterval(() => {
-  const now = performance.now(), t = camera?.video?.currentTime ?? 0;
-  if (t !== camTime) { camTime = t; camMovedAt = now; }
-  const live = camMovedAt > 0 && now - camMovedAt < 4000;
-  $('cover').hidden = live;
-  $('cam-state').textContent = live ? 'En directo' : '';
-  if (!live) $('cover').textContent = now - startedAt < 10000
-    ? 'Conectando con la cámara…' : 'Sin imagen de la cámara. Reintentando…';
-}, 1000);
+});
 
 startCamera();
 </script>

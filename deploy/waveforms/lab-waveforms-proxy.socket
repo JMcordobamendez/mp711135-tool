@@ -1,0 +1,8 @@
+[Unit]
+Description=Local entry point of WaveForms (used by Caddy for lab.lan)
+
+[Socket]
+ListenStream=127.0.0.1:6080
+
+[Install]
+WantedBy=sockets.target

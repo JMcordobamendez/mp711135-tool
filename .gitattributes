@@ -1,0 +1,2 @@
+# These run on the Raspberry Pi: never check them out with CRLF.
+deploy/** text eol=lf
