@@ -195,6 +195,40 @@ React, Babel and the IBM Plex fonts are vendored in `frontend/vendor/`, so the i
 
 Interactive docs are at `http://<Pi-IP>:8000/docs`.
 
+## Lab page
+
+`frontend/lab.html` is the main menu of the remote lab (in Spanish): the bench camera, the supply's live state, a stop button and links to each instrument. The oscilloscope is still a placeholder.
+
+It expects everything on its own origin: the backend under `/api` and [go2rtc](https://github.com/AlexxIT/go2rtc) (stream `tapo_c210`) under `/camara`. With Caddy, where `solo_lan` is a snippet that rejects clients from outside the LAN:
+
+```caddyfile
+http://lab.lan {
+	import solo_lan
+	redir / /lab.html 302
+	handle_path /api/* {
+		reverse_proxy localhost:8000
+	}
+	# Only the player and this one stream: go2rtc's own API stays private.
+	handle /camara/video-rtc.js {
+		rewrite * /video-rtc.js
+		reverse_proxy localhost:1984
+	}
+	handle /camara/api/ws {
+		rewrite * /api/ws?src=tapo_c210
+		reverse_proxy localhost:1984
+	}
+	handle {
+		reverse_proxy localhost:8080
+	}
+}
+```
+
+To try it without hardware, with a simulated supply (Linux or WSL):
+
+```bash
+LAB_CAMERA=http://camara3d.lan .venv/bin/python -m tests.lab_dev   # http://localhost:8080/lab.html
+```
+
 ## Development and tests
 
 `tests/fake_device.py` simulates the MP711135 on a pseudo-terminal (with a 10 Ω load, so CV/CC and OVP/OCP behave realistically). It lets you run the whole app without hardware:
