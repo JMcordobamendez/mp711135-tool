@@ -22,7 +22,7 @@ h1 { font: 600 20px/1.2 var(--sans); color: var(--strong); }
 .link[data-ok="true"] .dot { background: var(--volt); }
 .link[data-ok="false"] .dot { background: var(--stop); }
 
-.stop { margin-left: auto; display: flex; align-items: center; gap: 14px; padding: 12px 22px; border: 0; border-radius: 10px;
+.stop { flex: none; margin-left: auto; display: flex; align-items: center; gap: 14px; padding: 12px 22px; border: 0; border-radius: 10px;
         background: #d92638; color: #fff; font: 700 18px/1.1 var(--sans); text-align: left; cursor: pointer; }
 .stop:hover { background: #ec3447; }
 .stop:active { background: #b91c2d; }
