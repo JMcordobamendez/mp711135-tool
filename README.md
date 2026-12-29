@@ -189,10 +189,81 @@ React, Babel and the IBM Plex fonts are vendored in `frontend/vendor/`, so the i
 | GET | `/measurements` | Voltage, current, power, faults, mode |
 | PUT | `/output` `/voltage` `/current` `/voltage-limit` `/current-limit` | Set a value (`{"on": true}` / `{"value": 12.5}`) |
 | POST | `/faults/reset` | Clear a latched OVP/OCP (turns the output off) |
+| POST | `/stop` | Stop button: cancel any sequence, turn the output off and confirm it by reading it back |
 | GET / POST / DELETE | `/sequence` | Status / start (`{"steps": [...], "repeat": 1}`) / stop a sequence |
 | WS | `/ws/measurements` | Measurements at `MP711135_POLL_HZ`, plus setpoints about once a second and sequence status |
 
 Interactive docs are at `http://<Pi-IP>:8000/docs`.
+
+## Lab page
+
+`frontend/lab.html` is the main menu of the remote lab (in Spanish): the bench camera, the supply's live state, a stop button and links to each instrument. `frontend/osciloscopio.html` shows [WaveForms](#waveforms-in-the-browser) with the same stop button.
+
+It expects everything on its own origin: the backend under `/api` and [go2rtc](https://github.com/AlexxIT/go2rtc) (stream `tapo_c210`) under `/camara`, and WaveForms under `/osciloscopio`. With Caddy, where `solo_lan` is a snippet that rejects clients from outside the LAN:
+
+```caddyfile
+http://lab.lan {
+	# route: handle would otherwise run before solo_lan's abort.
+	route {
+		import solo_lan
+		redir / /lab.html 302
+		handle_path /api/* {
+			reverse_proxy localhost:8000
+		}
+		# Only the player and this one stream: go2rtc's own API stays private.
+		handle /camara/video-rtc.js {
+			rewrite * /video-rtc.js
+			reverse_proxy localhost:1984
+		}
+		handle /camara/api/ws {
+			rewrite * /api/ws?src=tapo_c210
+			reverse_proxy localhost:1984
+		}
+		# WaveForms has no password: only this page may open it, not any other
+		# site that happens to be open in the same browser.
+		@waveforms {
+			path /osciloscopio/ws
+			header Origin http://lab.lan
+		}
+		handle @waveforms {
+			rewrite * /
+			reverse_proxy localhost:6080
+		}
+		handle /osciloscopio/ws {
+			respond 403
+		}
+		handle_path /osciloscopio/novnc/* {
+			root * /usr/share/novnc
+			file_server
+		}
+		handle {
+			reverse_proxy localhost:8080
+		}
+	}
+}
+```
+
+To try it without hardware, with a simulated supply (Linux or WSL):
+
+```bash
+LAB_CAMERA=http://camara3d.lan .venv/bin/python -m tests.lab_dev   # http://localhost:8080/lab.html
+```
+
+### WaveForms in the browser
+
+`deploy/waveforms/` runs Digilent's WaveForms on the Raspberry Pi, on a virtual screen (TigerVNC) shown by [noVNC](https://novnc.com), connected to an Analog Discovery Pro ADP3450 over Ethernet. The first visit starts it; it stops 30 minutes after the last one leaves, which also stops the instruments ("On Close: Stop") and frees the scope for other computers. **That includes unattended recordings**: keep the page open while they run.
+
+It needs WaveForms and the Adept runtime from Digilent, plus `apt install tigervnc-standalone-server novnc websockify openbox`. The scope's address is in `lab-waveforms.service` (`IPAddressAllow=`) and `home/.digilent_dvctbl.txt`. From `deploy/waveforms/`:
+
+```bash
+sudo install -m644 sysusers.conf /etc/sysusers.d/lab-waveforms.conf && sudo systemd-sysusers
+sudo install -m755 lab-waveforms /usr/local/bin/
+sudo install -m644 *.service *.socket /etc/systemd/system/
+sudo mkdir -p /usr/local/share/lab-waveforms && sudo cp -r home /usr/local/share/lab-waveforms/
+sudo systemctl daemon-reload && sudo systemctl enable --now lab-waveforms-proxy.socket
+```
+
+There is no password, and WaveForms can run programs from its Script tool, so anyone on the LAN can run code as `lab-waveforms`. That user has no home on the Pi beyond its own state, cannot reach the Pi's services or the rest of the LAN (it can reach the internet), and gets CPU last. To start over with the original settings, stop the service and empty `/var/lib/lab-waveforms`.
 
 ## Development and tests
 

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio</title>
+<link rel="stylesheet" href="./vendor/fonts.css">
+<link rel="stylesheet" href="./lab.css">
+</head>
+<body>
+<div class="page">
+  <header class="panel">
+    <h1>Laboratorio</h1>
+    <div class="link" id="link"><span class="dot"></span><span id="link-text">Conectando…</span></div>
+    <button class="stop" id="stop" type="button">
+      <span class="square"></span>
+      <span><span id="stop-text">Parar</span><small>Apaga la salida de la fuente</small></span>
+    </button>
+  </header>
+
+  <div class="notice" id="notice" role="status" hidden></div>
+
+  <main>
+    <section class="panel camera" aria-labelledby="cam-title">
+      <div class="view" id="view"><div class="cover" id="cover">Conectando con la cámara…</div></div>
+      <div class="bar"><h2 id="cam-title">Cámara del banco</h2><span class="soft" id="cam-state"></span></div>
+    </section>
+
+    <div class="side">
+      <section class="panel card" id="supply" aria-labelledby="psu-title">
+        <div class="top"><h2 id="psu-title">Fuente MP711135</h2><span class="pill" id="out">Sin datos</span></div>
+        <dl class="reads">
+          <div><dt>Tensión</dt><dd class="volt"><b id="v">—</b><span>V</span></dd></div>
+          <div><dt>Corriente</dt><dd class="amp"><b id="i">—</b><span>A</span></dd></div>
+        </dl>
+        <dl class="set">
+          <div><dt>Tensión ajustada</dt><dd id="vset">—</dd></div>
+          <div><dt>Límite de corriente</dt><dd id="iset">—</dd></div>
+        </dl>
+        <p class="warn" id="over" hidden></p>
+        <p class="soft" id="seq" hidden></p>
+        <a class="go" href="./MP711135.dc.html">Abrir los controles</a>
+      </section>
+
+      <section class="panel card" aria-labelledby="osc-title">
+        <h2 id="osc-title">Osciloscopio ADP3450</h2>
+        <p class="soft">WaveForms, funcionando en la Raspberry Pi 5. Se cierra solo 30 minutos después de que salga la última persona.</p>
+        <a class="go" href="./osciloscopio.html">Abrir WaveForms</a>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { $, startCamera, watchSupply } from './lab.js';
+
+const SCOPE_MAX_V = 25;      // ADP3450 analog inputs: ±25 V
+
+watchSupply(({ ready, last, setpoints }) => {
+  $('supply').classList.toggle('stale', !ready);
+  $('v').textContent = ready ? last.voltage.toFixed(2) : '—';
+  $('i').textContent = ready ? last.current.toFixed(3) : '—';
+  $('vset').textContent = setpoints ? setpoints.voltage_setpoint.toFixed(2) + ' V' : '—';
+  $('iset').textContent = setpoints ? setpoints.current_setpoint.toFixed(3) + ' A' : '—';
+
+  const over = setpoints !== null && setpoints.voltage_setpoint > SCOPE_MAX_V;
+  $('over').hidden = !over;
+  if (over) $('over').textContent = `Supera los ±${SCOPE_MAX_V} V que admite el osciloscopio. Baja la tensión o usa sondas ×10.`;
+
+  const seq = ready && last.sequence.running ? last.sequence : null;
+  $('seq').hidden = !seq;
+  if (seq) $('seq').textContent = `Secuencia en marcha: paso ${seq.step + 1} de ${seq.total_steps}`;
+});
+
+startCamera();
+</script>
+</body>
+</html>

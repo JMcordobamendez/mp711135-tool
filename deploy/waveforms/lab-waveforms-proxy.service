@@ -1,0 +1,18 @@
+[Unit]
+Description=Starts WaveForms on the first visit and stops it when nobody is watching
+Requires=lab-waveforms.service
+After=lab-waveforms.service
+
+[Service]
+User=lab-waveforms
+Group=lab-waveforms
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=30min /run/lab-waveforms/ws.sock
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes

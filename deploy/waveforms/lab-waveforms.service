@@ -1,0 +1,76 @@
+[Unit]
+Description=WaveForms (ADP3450) for the lab page
+# Started by lab-waveforms-proxy.service, and stopped when it goes idle.
+StopWhenUnneeded=yes
+After=network-online.target
+StartLimitIntervalSec=5min
+StartLimitBurst=10
+
+[Service]
+User=lab-waveforms
+Group=lab-waveforms
+StateDirectory=lab-waveforms
+StateDirectoryMode=0700
+RuntimeDirectory=lab-waveforms
+RuntimeDirectoryMode=0700
+Environment=HOME=/var/lib/lab-waveforms XDG_RUNTIME_DIR=/run/lab-waveforms DISPLAY=:20 QT_QPA_PLATFORM=xcb
+ExecStart=/usr/local/bin/lab-waveforms
+ExecStartPost=/bin/bash -c 'for _ in $(seq 150); do [ -S "$RUNTIME_DIRECTORY/ws.sock" ] && exit 0; sleep 0.1; done; exit 1'
+# Close it properly, so that it stops the scope's instruments: -killapp only
+# passes the order on, so wait for it to finish.
+ExecStop=-/bin/bash -c 'timeout 8 waveforms -killapp; for _ in $(seq 100); do kill -0 "$MAINPID" 2>/dev/null || exit 0; sleep 0.1; done'
+KillMode=mixed
+TimeoutStopSec=25
+Restart=always
+RestartSec=2
+
+# This Pi runs the house too: WaveForms gets what is left over. The kernel is
+# booted with cgroup_disable=memory, so MemoryMax= would be ignored; instead,
+# cap each process and make these the first ones to go when memory runs out.
+Nice=10
+CPUWeight=20
+CPUQuota=150%
+IOWeight=20
+TasksMax=256
+LimitDATA=1200M
+LimitFSIZE=512M
+LimitCORE=0
+OOMScoreAdjust=900
+
+# WaveForms can open files and run programs from its Script tool, and whoever
+# is on the LAN can use it, so it only sees itself and the oscilloscope: not
+# this Pi's own services, nor the rest of the house.
+IPAddressDeny=localhost link-local multicast 255.255.255.255 ::/0
+IPAddressDeny=10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.168.0.0/16
+IPAddressAllow=192.168.1.35
+# Looking for devices, it sends a packet to the broadcast address of every
+# interface (also Docker's) and finds nothing if one is refused. It also needs
+# D-Bus, to ask Avahi. The rest of the internet is left open because a bug
+# makes it send to 2.0.0.0, 4.0.0.0... too, one per interface.
+IPAddressAllow=192.168.1.255
+IPAddressAllow=172.17.255.255 172.18.255.255 172.19.255.255 172.20.255.255 172.21.255.255
+IPAddressAllow=172.22.255.255 172.23.255.255 172.24.255.255 172.25.255.255 172.26.255.255
+IPAddressAllow=172.27.255.255 172.28.255.255 172.29.255.255 172.30.255.255 172.31.255.255
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProcSubset=all
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
+InaccessiblePaths=-/opt -/srv -/mnt -/media -/boot -/var/log -/var/www -/run/docker.sock -/run/containerd -/etc/caddy
