@@ -203,22 +203,25 @@ It expects everything on its own origin: the backend under `/api` and [go2rtc](h
 
 ```caddyfile
 http://lab.lan {
-	import solo_lan
-	redir / /lab.html 302
-	handle_path /api/* {
-		reverse_proxy localhost:8000
-	}
-	# Only the player and this one stream: go2rtc's own API stays private.
-	handle /camara/video-rtc.js {
-		rewrite * /video-rtc.js
-		reverse_proxy localhost:1984
-	}
-	handle /camara/api/ws {
-		rewrite * /api/ws?src=tapo_c210
-		reverse_proxy localhost:1984
-	}
-	handle {
-		reverse_proxy localhost:8080
+	# route: handle would otherwise run before solo_lan's abort.
+	route {
+		import solo_lan
+		redir / /lab.html 302
+		handle_path /api/* {
+			reverse_proxy localhost:8000
+		}
+		# Only the player and this one stream: go2rtc's own API stays private.
+		handle /camara/video-rtc.js {
+			rewrite * /video-rtc.js
+			reverse_proxy localhost:1984
+		}
+		handle /camara/api/ws {
+			rewrite * /api/ws?src=tapo_c210
+			reverse_proxy localhost:1984
+		}
+		handle {
+			reverse_proxy localhost:8080
+		}
 	}
 }
 ```
