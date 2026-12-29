@@ -17,4 +17,4 @@ waveforms &
 
 # If any of them ends, stop: systemd starts the whole set again.
 wait -n
-exit 1
+exit 0

@@ -16,10 +16,11 @@ RuntimeDirectoryMode=0700
 Environment=HOME=/var/lib/lab-waveforms XDG_RUNTIME_DIR=/run/lab-waveforms DISPLAY=:20 QT_QPA_PLATFORM=xcb
 ExecStart=/usr/local/bin/lab-waveforms
 ExecStartPost=/bin/bash -c 'for _ in $(seq 150); do [ -S "$RUNTIME_DIRECTORY/ws.sock" ] && exit 0; sleep 0.1; done; exit 1'
-# Close it properly, so that it stops the scope's instruments.
-ExecStop=-/usr/bin/timeout 8 /usr/bin/waveforms -killapp
+# Close it properly, so that it stops the scope's instruments: -killapp only
+# passes the order on, so wait for it to finish.
+ExecStop=-/bin/bash -c 'timeout 8 waveforms -killapp; for _ in $(seq 100); do kill -0 "$MAINPID" 2>/dev/null || exit 0; sleep 0.1; done'
 KillMode=mixed
-TimeoutStopSec=15
+TimeoutStopSec=25
 Restart=always
 RestartSec=2
 
