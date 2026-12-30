@@ -174,7 +174,7 @@ python3 -m http.server 8080 --bind 0.0.0.0
 
 And from the browser (on the Pi itself or another machine on the LAN): `http://<Pi-IP>:8080/MP711135.dc.html`.
 
-The component has a `backendUrl` prop which is the API URL the frontend uses. By default it is empty, which means "the same host that served the page, port 8000" — so if the backend and frontend run on the same Pi, it just works whatever its IP is. Set it in the `data-props` of the `<script data-dc-script>` in `MP711135.dc.html` only if the backend runs on a different host or port.
+The component has a `backendUrl` prop which is the API URL the frontend uses. By default it is empty, which means "the same host that served the page, port 8000" — so if the backend and frontend run on the same Pi, it just works whatever its IP is. Over HTTPS it means `/api` on that same host, since the page is then behind a proxy (see [Lab page](#lab-page)). Set it in the `data-props` of the `<script data-dc-script>` in `MP711135.dc.html` only if the backend runs on a different host or port.
 
 React, Babel and the IBM Plex fonts are vendored in `frontend/vendor/`, so the interface loads on a LAN without internet access.
 
@@ -242,6 +242,8 @@ http://lab.lan {
 	}
 }
 ```
+
+To reach it from the internet, serve the same routes over HTTPS on a name of its own, with a sign-in in front of every one of them (e.g. `forward_auth` to [oauth2-proxy](https://github.com/oauth2-proxy/oauth2-proxy), limited to your own address) instead of `solo_lan`. None of this has a password, and WaveForms can run programs on the Pi. Inside `route`, after the sign-in, also drop the `Cookie` header and refuse anything but GET and HEAD, and every WebSocket, whose `Origin` isn't the page's own.
 
 To try it without hardware, with a simulated supply (Linux or WSL):
 

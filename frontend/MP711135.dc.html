@@ -348,9 +348,11 @@ class Component extends DCLogic {
   get winSec(){ const w=Number(this.props.graphWindowSec); return (w>=10&&w<=90)?w:30; }
   get showGrid(){ return this.props.showGrid !== false; }
   // Empty backendUrl means "same host that served this page, port 8000", so
-  // the UI keeps working if the Pi's IP changes.
+  // the UI keeps working if the Pi's IP changes. Over HTTPS the page is behind
+  // a proxy that has the backend under /api (see "Lab page" in the README).
   get baseUrl(){
-    const url = this.props.backendUrl || (location.protocol+'//'+location.hostname+':8000');
+    const url = this.props.backendUrl || (location.protocol === 'https:'
+      ? location.origin+'/api' : location.protocol+'//'+location.hostname+':8000');
     return String(url).replace(/\/+$/,'');
   }
 
