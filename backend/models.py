@@ -103,3 +103,12 @@ class SequenceStatus(BaseModel):
     total_steps: int = 0
     repeat: int = 0
     error: Optional[str] = None
+
+
+class PlugSetRequest(BaseModel):
+    on: bool
+
+
+class PlugResponse(BaseModel):
+    configured: bool
+    on: Optional[bool] = None  # None: not configured or not answering

@@ -1,3 +1,4 @@
 fastapi>=0.115
 uvicorn[standard]>=0.32
 pyserial>=3.5
+python-kasa>=0.10.2; python_version >= "3.11"  # only for the optional bench plug

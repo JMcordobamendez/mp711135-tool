@@ -1,4 +1,5 @@
 import asyncio
+import sys
 import time
 from types import SimpleNamespace
 
@@ -7,7 +8,8 @@ from fastapi.testclient import TestClient
 
 from backend import config as cfg
 from backend import main
-from tests.fake_device import FakeMP711135
+from backend.plug import Plug, PlugError
+from tests.fake_device import FakeMP711135, FakePlug
 
 
 def wait_until(pred, timeout=5.0, interval=0.05):
@@ -207,3 +209,116 @@ def test_cancelled_call_keeps_the_lock_until_its_command_is_sent():
 
     asyncio.run(scenario())
     assert sent == ["ON", "OFF"]
+
+
+# ---- bench plug ----
+@pytest.fixture
+def plug(monkeypatch):
+    fake_plug = FakePlug()
+    monkeypatch.setattr(main, "Plug", lambda *_: fake_plug)
+    return fake_plug
+
+
+def test_plug_not_configured(client):
+    assert client.get("/plug").json() == {"configured": False, "on": None}
+    assert client.put("/plug", json={"on": True}).status_code == 503
+
+
+def test_plug_on_and_not_answering(plug, client, fake):
+    assert client.put("/plug", json={"on": True}).json() == {"configured": True, "on": True}
+    assert "OUTPut ON" not in fake.commands
+    plug.fails = True
+    assert client.get("/plug").json() == {"configured": True, "on": None}
+    assert client.put("/plug", json={"on": False}).status_code == 503
+
+
+def test_plug_off_turns_the_output_off_first(plug, client, fake):
+    plug.on = True
+    client.put("/output", json={"on": True})
+    client.post("/sequence", json={"steps": [{"voltage": 5, "output": True, "hold_s": 60}]})
+    seen = []
+    plug.on_set = lambda on: seen.append((on, fake.output, main.app.state.sequence.status.running))
+    assert client.put("/plug", json={"on": False}).json()["on"] is False
+    assert seen == [(False, False, False)]
+
+
+def test_plug_off_works_without_the_supply(plug, port):
+    plug.on = True
+    with TestClient(main.app) as c:
+        assert c.put("/plug", json={"on": False}).json()["on"] is False
+
+
+class KasaDevice:
+    def __init__(self, mac="AA:BB:CC:DD:EE:FF"):
+        self.mac, self.is_on, self.log, self.errors = mac, False, [], 0
+
+    async def update(self):
+        if self.errors:
+            self.errors -= 1
+            raise ConnectionError("403")
+        self.log.append("update")
+
+    async def turn_on(self):
+        self.log.append("on")
+        self.is_on = True
+
+    async def turn_off(self):
+        self.log.append("off")
+        self.is_on = False
+
+    async def disconnect(self):
+        self.log.append("disconnect")
+
+
+@pytest.fixture
+def kasa(monkeypatch):
+    device = KasaDevice()
+
+    async def discover_single(host, credentials):
+        return device
+
+    module = SimpleNamespace(
+        Credentials=lambda *a: a, Discover=SimpleNamespace(discover_single=discover_single)
+    )
+    monkeypatch.setitem(sys.modules, "kasa", module)
+    return device
+
+
+def run_plug(coro):
+    async def go():
+        return await coro(Plug("192.0.2.1", "aa-bb-cc-dd-ee-ff", "user", "secret"))
+
+    return asyncio.run(go())
+
+
+def test_real_plug_switches_and_reads_back(kasa):
+    async def go(p):
+        return [await p.set(True), await p.is_on(), await p.set(False)]
+
+    assert run_plug(go) == [True, True, False]
+
+
+def test_real_plug_retries_once_on_an_expired_session(kasa):
+    async def go(p):
+        await p.is_on()
+        kasa.errors = 1
+        return await p.set(True)
+
+    # The failed read-back leaves the plug on; the retry reconnects and confirms.
+    assert run_plug(go) is True
+    assert "disconnect" in kasa.log
+
+
+def test_real_plug_gives_up(kasa):
+    kasa.errors = 9
+    with pytest.raises(PlugError):
+        run_plug(lambda p: p.is_on())
+    assert kasa.errors == 7
+
+
+def test_real_plug_never_switches_another_one(kasa):
+    kasa.mac = "11:22:33:44:55:66"
+    kasa.is_on = True
+    with pytest.raises(PlugError):
+        run_plug(lambda p: p.set(False))
+    assert kasa.is_on and "off" not in kasa.log

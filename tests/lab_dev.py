@@ -1,4 +1,4 @@
-"""Runs the lab page with a simulated supply, for trying it without hardware.
+"""Runs the lab page with a simulated supply and bench plug, for trying it without hardware.
 
     LAB_CAMERA=http://camara3d.lan python -m tests.lab_dev
 
@@ -23,7 +23,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from backend import config as cfg
 from backend import main
-from tests.fake_device import FakeMP711135
+from tests.fake_device import FakeMP711135, FakePlug
 
 CAMERA = os.environ.get("LAB_CAMERA", "").rstrip("/")
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
@@ -89,6 +89,7 @@ if __name__ == "__main__":
         cfg.PORT = os.path.join(tmp, "mp711135")
         fake = FakeMP711135(cfg.PORT).start()
         fake.voltage = 12.0
+        main.Plug = lambda *_: FakePlug(on=True)
         try:
             asyncio.run(run())
         finally:

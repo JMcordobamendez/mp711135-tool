@@ -249,6 +249,20 @@ To try it without hardware, with a simulated supply (Linux or WSL):
 LAB_CAMERA=http://camara3d.lan .venv/bin/python -m tests.lab_dev   # http://localhost:8080/lab.html
 ```
 
+### Bench power
+
+Optional: a TP-Link Tapo smart plug feeding the supply and the scope gets a card on the lab page, which stays hidden until the plug is configured. Switching it off first stops any sequence and turns the supply's output off. Whatever must keep working (the Pi, the router, the camera) goes on another socket.
+
+The backend needs Python 3.11 or later and these variables, e.g. from a systemd drop-in with `EnvironmentFile=` for the account:
+
+| Variable | Value |
+|---|---|
+| `MP711135_PLUG_HOST` | The plug's IP (reserve it in the router) |
+| `MP711135_PLUG_MAC` | Its MAC: a plug with any other is never switched |
+| `TAPO_EMAIL`, `TAPO_PASSWORD` | The Tapo account it is paired with |
+
+Like the rest of the API, it has no password: anyone on the LAN can switch the bench. It is not an emergency stop; keep a physical switch within reach.
+
 ### WaveForms in the browser
 
 `deploy/waveforms/` runs Digilent's WaveForms on the Raspberry Pi, on a virtual screen (TigerVNC) shown by [noVNC](https://novnc.com), connected to an Analog Discovery Pro ADP3450 over Ethernet. The first visit starts it; it stops 30 minutes after the last one leaves, which also stops the instruments ("On Close: Stop") and frees the scope for other computers. **That includes unattended recordings**: keep the page open while they run.

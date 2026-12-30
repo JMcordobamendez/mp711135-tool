@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 
 from . import config as cfg
 from .device import DeviceError, MP711135, Measurement
+from .plug import Plug, PlugError
 from .sequence import SequenceRunner
 from .models import (
     CurrentLimitResponse,
@@ -21,6 +22,8 @@ from .models import (
     MeasurementResponse,
     OutputResponse,
     OutputSetRequest,
+    PlugResponse,
+    PlugSetRequest,
     SequenceRequest,
     SequenceStatus,
     SetpointsResponse,
@@ -157,6 +160,8 @@ async def lifespan(app: FastAPI):
     app.state.sequence = SequenceRunner(
         lambda fn, *a: call(app, fn, *a), device, lambda: _active_fault(app)
     )
+    app.state.plug = Plug(cfg.PLUG_HOST, cfg.PLUG_MAC, cfg.TAPO_EMAIL, cfg.TAPO_PASSWORD)
+    app.state.plug_lock = asyncio.Lock()
     poll_task = asyncio.create_task(poll_loop(app))
     yield
     await app.state.sequence.stop()
@@ -166,6 +171,7 @@ async def lifespan(app: FastAPI):
     with contextlib.suppress(DeviceError):
         device.local()
     device.close()
+    await app.state.plug.close()
 
 
 app = FastAPI(lifespan=lifespan)
@@ -184,6 +190,11 @@ app.add_middleware(
 
 @app.exception_handler(DeviceError)
 async def device_error_handler(request, exc: DeviceError):
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(PlugError)
+async def plug_error_handler(request, exc: PlugError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
@@ -266,6 +277,32 @@ async def stop_everything():
     await call(app, app.state.device.set_output, False)
     value = await call(app, app.state.device.get_output)
     return OutputResponse(output=value)
+
+
+@app.get("/plug", response_model=PlugResponse)
+async def get_plug():
+    plug = app.state.plug
+    on = None
+    if plug.configured:
+        with contextlib.suppress(PlugError):
+            on = await plug.is_on()
+    return PlugResponse(configured=plug.configured, on=on)
+
+
+@app.put("/plug", response_model=PlugResponse)
+async def set_plug(body: PlugSetRequest):
+    """Switch the bench's power. Before cutting it, stop any sequence and turn
+    the supply's output off; if the supply fails to do so, cut it anyway."""
+    if not app.state.plug.configured:
+        raise PlugError("no bench plug configured")
+    async with app.state.plug_lock:
+        if not body.on:
+            await app.state.sequence.stop()
+            if app.state.device_connected:
+                with contextlib.suppress(DeviceError):
+                    await call(app, app.state.device.set_output, False)
+        on = await app.state.plug.set(body.on)
+    return PlugResponse(configured=True, on=on)
 
 
 @app.websocket("/ws/measurements")

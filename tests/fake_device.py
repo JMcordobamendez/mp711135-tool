@@ -16,6 +16,8 @@ import sys
 import threading
 import tty
 
+from backend.plug import PlugError
+
 
 class FakeMP711135:
     def __init__(self, link_path: str, load_ohms: float = 10.0):
@@ -146,6 +148,30 @@ class FakeMP711135:
                         os.write(master, (reply + "\n").encode())
                     except OSError:
                         return
+
+
+class FakePlug:
+    """Stands in for backend.plug.Plug."""
+
+    def __init__(self, on: bool = False):
+        self.configured = True
+        self.on = on
+        self.fails = False
+        self.on_set = lambda on: None  # called just before switching
+
+    async def is_on(self) -> bool:
+        if self.fails:
+            raise PlugError("the plug does not answer")
+        return self.on
+
+    async def set(self, on: bool) -> bool:
+        await self.is_on()
+        self.on_set(on)
+        self.on = on
+        return on
+
+    async def close(self) -> None:
+        pass
 
 
 if __name__ == "__main__":

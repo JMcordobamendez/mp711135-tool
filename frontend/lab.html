@@ -27,6 +27,12 @@
     </section>
 
     <div class="side">
+      <section class="panel card" id="plug" aria-labelledby="plug-title" hidden>
+        <div class="top"><h2 id="plug-title">Corriente del banco</h2><span class="pill" id="plug-state">Sin datos</span></div>
+        <p class="soft" id="plug-text" role="status">Alimenta la fuente y el osciloscopio.</p>
+        <button class="go" id="plug-button" type="button" disabled>Encender el banco</button>
+      </section>
+
       <section class="panel card" id="supply" aria-labelledby="psu-title">
         <div class="top"><h2 id="psu-title">Fuente MP711135</h2><span class="pill" id="out">Sin datos</span></div>
         <dl class="reads">
@@ -73,6 +79,68 @@ watchSupply(({ ready, last, setpoints }) => {
 });
 
 startCamera();
+
+// ---- bench power ----
+// The card only shows up once the backend has a plug configured.
+const PLUG_POLL_MS = 5000, PLUG_TIMEOUT_MS = 25000, CONFIRM_MS = 5000;
+const PLUG_INFO = 'Alimenta la fuente y el osciloscopio.';
+let plugOn = null, plugBusy = false, armed = null, plugRead = 0;
+
+function showPlug(text) {
+  $('plug-state').dataset.kind = plugOn ? 'on' : '';
+  $('plug-state').textContent = plugOn === null ? 'Sin datos' : plugOn ? 'Encendido' : 'Apagado';
+  $('plug-button').disabled = plugBusy || plugOn === null;
+  $('plug-button').textContent = plugBusy ? 'Un momento…'
+    : armed ? 'Sí, apagar el banco' : plugOn ? 'Apagar el banco' : 'Encender el banco';
+  if (text) $('plug-text').textContent = text;
+}
+
+function disarm() { clearTimeout(armed); armed = null; }
+
+async function readPlug() {
+  if (plugBusy || document.hidden) return;
+  const mine = ++plugRead;
+  let state = { on: null };
+  try {
+    const r = await fetch('/api/plug', { signal: AbortSignal.timeout(PLUG_TIMEOUT_MS) });
+    if (r.ok) state = await r.json();
+  } catch { /* shown as no data */ }
+  if (mine !== plugRead) return;   // a newer read, or the button, has overtaken it
+  if (state.configured !== undefined) $('plug').hidden = !state.configured;
+  const before = plugOn;
+  plugOn = state.on;
+  if (!plugOn) disarm();
+  showPlug(plugOn === null ? 'El enchufe del banco no responde.' : before !== plugOn ? PLUG_INFO : '');
+}
+
+$('plug-button').onclick = async () => {
+  if (plugOn && !armed) {   // switching off asks for a second press
+    armed = setTimeout(() => { armed = null; showPlug(PLUG_INFO); }, CONFIRM_MS);
+    return showPlug('Se cortará la corriente de la fuente y del osciloscopio.');
+  }
+  const want = !plugOn;
+  disarm();
+  plugBusy = true;
+  plugRead++;
+  showPlug();
+  let now = null;
+  try {
+    const r = await fetch('/api/plug', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ on: want }), signal: AbortSignal.timeout(PLUG_TIMEOUT_MS),
+    });
+    if (r.ok) now = (await r.json()).on;
+  } catch { /* reported below as not confirmed */ }
+  plugBusy = false;
+  plugOn = now;
+  const time = new Date().toLocaleTimeString('es-ES');
+  showPlug(now === want
+    ? `${want ? 'Encendido' : 'Apagado'} a las ${time}, confirmado por el enchufe.`
+    : `No se ha podido confirmar que se haya ${want ? 'encendido' : 'apagado'}.`);
+};
+
+readPlug();
+setInterval(readPlug, PLUG_POLL_MS);
 </script>
 </body>
 </html>
