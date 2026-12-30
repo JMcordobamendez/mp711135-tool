@@ -1,5 +1,10 @@
 import asyncio
+import contextlib
+import os
+import select
+import socket
 import sys
+import threading
 import time
 from types import SimpleNamespace
 
@@ -50,6 +55,62 @@ def test_idn_and_state(client):
     assert s["output"] is False
     assert s["voltage_limit"] == 62.0
     assert s["measurement"]["mode"] == "STANDBY"
+
+
+class TcpBridge:
+    """Shares a serial port over TCP, as ser2net does."""
+
+    def __init__(self, path):
+        self.path = path
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.port = self.server.getsockname()[1]
+        self.conn = None
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self):
+        while True:
+            try:
+                self.conn, _ = self.server.accept()
+            except OSError:
+                return
+            tty = os.open(self.path, os.O_RDWR | os.O_NOCTTY)
+            try:
+                while True:
+                    for fd in select.select([self.conn, tty], [], [])[0]:
+                        if fd is self.conn:
+                            data = self.conn.recv(1024)
+                            if not data:
+                                raise ConnectionError
+                            os.write(tty, data)
+                        else:
+                            self.conn.sendall(os.read(tty, 1024))
+            except (OSError, ValueError):
+                pass
+            finally:
+                os.close(tty)
+                self.conn.close()
+
+    def stop(self):
+        self.server.close()
+        if self.conn:
+            with contextlib.suppress(OSError):
+                self.conn.shutdown(socket.SHUT_RDWR)
+
+
+def test_supply_on_another_machine(fake, monkeypatch):
+    bridge = TcpBridge(cfg.PORT)
+    monkeypatch.setattr(cfg, "PORT", f"socket://127.0.0.1:{bridge.port}")
+    with TestClient(main.app) as c:
+        assert c.put("/voltage", json={"value": 3.3}).json() == {"voltage_setpoint": 3.3}
+        assert c.put("/output", json={"on": True}).json() == {"output": True}
+        assert c.post("/stop").json() == {"output": False}
+
+        # The network goes down: reported as such, and back on its own.
+        bridge.conn.shutdown(socket.SHUT_RDWR)
+        assert wait_until(lambda: c.get("/state").status_code == 200)
+        bridge.stop()
+        assert wait_until(lambda: not main.app.state.device_connected)
+        assert c.post("/stop").status_code == 503
 
 
 def test_set_values_round_trip(client, fake):

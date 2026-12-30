@@ -159,6 +159,7 @@ python3 -m venv .venv
 
 - The default serial port is `/dev/mp711135` (the stable symlink created above). The user running the command must belong to the `dialout` group to access it without `sudo`.
 - It can be overridden with environment variables if needed: `MP711135_PORT`, `MP711135_BAUD`, `MP711135_TIMEOUT`, `MP711135_POLL_HZ` (see `backend/config.py`).
+- If the supply is plugged into another machine, share its port there over raw TCP (e.g. with [ser2net](https://github.com/cminyard/ser2net), `connector: serialdev,/dev/mp711135,115200n81,local` and `kickolduser: true`) and set `MP711135_PORT=socket://<host>:<port>`. That port has no password: let only the backend's host reach it.
 - If the USB gets disconnected, the interface's **USB · SCPI** indicator turns red (the backend detects the failure when reading/writing over the serial port and notifies it via WebSocket). The backend retries reopening `/dev/mp711135` on every polling cycle; when the cable is reconnected, it recovers on its own without restarting anything.
 - `--host 0.0.0.0` is necessary so other machines on the LAN can reach the API; with `127.0.0.1` (uvicorn's default) it would only be accessible from the host itself.
 - If the MP711135 is connected it switches it to remote mode on startup; you can verify with `curl http://localhost:8000/idn`. If it isn't connected (or is powered off) the backend still starts, shows **USB · SCPI** as disconnected, and keeps retrying until it appears.

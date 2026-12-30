@@ -58,7 +58,9 @@ class MP711135:
 
     def open(self) -> None:
         try:
-            self._serial = serial.Serial(
+            # A path, or a pyserial URL such as socket://host:port for a supply
+            # plugged into another machine.
+            self._serial = serial.serial_for_url(
                 self._port, baudrate=self._baud, timeout=self._timeout
             )
             self._serial.reset_input_buffer()
