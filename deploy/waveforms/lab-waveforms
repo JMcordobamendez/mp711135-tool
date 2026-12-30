@@ -13,7 +13,10 @@ Xvnc "$DISPLAY" -geometry 1440x810 -depth 24 -rfbport -1 -rfbunixpath "$RUNTIME_
 for _ in $(seq 100); do [ -S "/tmp/.X11-unix/X${DISPLAY#:}" ] && break; sleep 0.1; done
 openbox &
 websockify --heartbeat 30 --unix-target "$RUNTIME_DIRECTORY/vnc.sock" --unix-listen "$RUNTIME_DIRECTORY/ws.sock" &
-waveforms &
+# lab-theme.so paints WaveForms' "Black" theme with the lab's colours. If it is
+# missing, WaveForms starts all the same, with its own.
+LD_PRELOAD=/usr/local/lib/lab-waveforms/lab-theme.so LAB_THEME=/usr/local/share/lab-waveforms/lab-theme.qss \
+  waveforms &
 
 # If any of them ends, stop: systemd starts the whole set again.
 wait -n

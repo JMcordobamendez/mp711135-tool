@@ -1,0 +1,31 @@
+*{background:#0c1118;color:#e6ebf2;alternate-background-color:#121a24;selection-background-color:#1f5f8b;selection-color:white;}
+*:section{background:#151d28;}
+*:disabled{color:#6f7b8a;}
+QDockWidget::title{background:#151d28;border:1px solid #24303c;}
+QSizeGrip{background:transparent;}
+QPlainTextEdit{background:#070a0f;color:#cbd3dd;selection-background-color:#FFA500;selection-color:black;}
+QPushButton{background:#1b2430;}
+QPushButton::checked{background:#cbd3dd;color:black;}
+QSlider{background:transparent;}
+QComboBox:!editable{background:#1b2430;}
+QComboBox:!editable:disabled{background:#121a24;}
+QComboBox:editable{background:#151d28;}
+QComboBox:editable:disabled{background:#121a24;}
+QSpinBox{background:#151d28;}
+QLineEdit{background:#151d28;}
+QLabel{background:transparent;}
+QCheckBox{background:transparent;}
+QCheckBox::indicator::unchecked{border:2px solid #8a95a4;}
+QMainWindow::separator{background:#24303c;border:1px solid #070a0f;}
+QMainWindow::separator:hover{background:#8a95a4;border:1px solid #070a0f;}
+QSplitter::handle{background:#24303c;border:1px solid #070a0f;}
+QSplitter::handle:hover{background:#8a95a4;border:1px solid #070a0f;}
+QScrollBar{background:#0c1118;border:0;}
+QScrollBar:vertical{width:13px;}
+QScrollBar:horizontal{height:13px;}
+QScrollBar::handle{background:#33414f;border-radius:4px;margin:2px;}
+QScrollBar::handle:vertical{min-height:24px;}
+QScrollBar::handle:horizontal{min-width:24px;}
+QScrollBar::handle:hover{background:#8a95a4;}
+QScrollBar::add-line,QScrollBar::sub-line{width:0;height:0;}
+QScrollBar::add-page,QScrollBar::sub-page{background:transparent;}

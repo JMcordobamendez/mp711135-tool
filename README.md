@@ -259,9 +259,12 @@ It needs WaveForms and the Adept runtime from Digilent, plus `apt install tigerv
 sudo install -m644 sysusers.conf /etc/sysusers.d/lab-waveforms.conf && sudo systemd-sysusers
 sudo install -m755 lab-waveforms /usr/local/bin/
 sudo install -m644 *.service *.socket /etc/systemd/system/
-sudo mkdir -p /usr/local/share/lab-waveforms && sudo cp -r home /usr/local/share/lab-waveforms/
+sudo mkdir -p /usr/local/share/lab-waveforms /usr/local/lib/lab-waveforms && sudo cp -r home lab-theme.qss /usr/local/share/lab-waveforms/
+sudo gcc -shared -fPIC -O2 -Wall -o /usr/local/lib/lab-waveforms/lab-theme.so lab-theme.c
 sudo systemctl daemon-reload && sudo systemctl enable --now lab-waveforms-proxy.socket
 ```
+
+To get the lab page's colours, choose *Settings → Options → Color: Black*. WaveForms saves an edited style sheet but does not apply it on the next start, so `lab-theme.so`, preloaded into it, swaps that theme for `lab-theme.qss`; the other themes stay as they are. To undo it, delete `lab-theme.so` and restart `lab-waveforms`.
 
 There is no password, and WaveForms can run programs from its Script tool, so anyone on the LAN can run code as `lab-waveforms`. That user has no home on the Pi beyond its own state, cannot reach the Pi's services or the rest of the LAN (it can reach the internet), and gets CPU last. To start over with the original settings, stop the service and empty `/var/lib/lab-waveforms`.
 
